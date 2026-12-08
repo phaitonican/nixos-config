@@ -23,7 +23,9 @@
     "flakes"
   ];
   nixpkgs.config.allowUnfree = true;
-  nix.settings.auto-optimise-store = true;
+  # Optimise the store on a schedule instead of during every build.
+  nix.settings.auto-optimise-store = false;
+  nix.optimise.automatic = true;
   nix.gc = {
     automatic = true;
     dates = "weekly";
@@ -38,22 +40,23 @@
 
   # Boot
   boot.loader.systemd-boot.enable = true;
+  # The ESP is only 200 MiB and shared with Windows; keep at most three
+  # NixOS generations in /boot so it cannot fill up between GC runs.
+  boot.loader.systemd-boot.configurationLimit = 3;
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.consoleLogLevel = 0;
   boot.kernelParams = [
     "quiet"
-    "splash"
-    "vga=current"
     "rd.systemd.show_status=false"
     "rd.udev.log_level=3"
     "udev.log_priority=3"
     "kvm.enable_virt_at_load=0"
-    "i915.enable_guc=3"
     # Intel Arc A750 (DG2, 8086:56a1) stays on i915 for now: hardware
     # video encode (VA-API/QSV) is broken on xe with the current kernel
-    # and media driver. To retry xe, comment out i915.enable_guc and swap
-    # the two force_probe lines below.
+    # and media driver. DG2 enables GuC/HuC automatically, so no
+    # i915.enable_guc parameter is needed. To retry xe, swap the two
+    # force_probe lines below.
     # "i915.force_probe=!56a1"
     # "xe.force_probe=56a1"
   ];
@@ -69,7 +72,6 @@
   # Networking
   networking.hostName = "nixos";
   networking.networkmanager.enable = true;
-  networking.firewall.allowedTCPPorts = [ 8081 ];
 
   # Time and locale
   time.timeZone = "Europe/Berlin";
@@ -87,12 +89,9 @@
     LC_TIME = "de_DE.UTF-8";
   };
 
-  # Keyboard
+  # Keyboard. X11 is disabled (COSMIC is Wayland-only and stores its own
+  # layout per user), so only the console keymap applies here.
   console.keyMap = "de";
-  services.xserver.xkb = {
-    layout = "de";
-    variant = "";
-  };
 
   # Users
   users.users.cenk = {
@@ -105,8 +104,6 @@
       "input"
       "kvm"
       "docker"
-      "mpd"
-      "adbusers"
     ];
   };
 
@@ -124,8 +121,9 @@
 
   # Session-wide environment variables, Wayland first.
   environment.sessionVariables = {
-    GDK_BACKEND = "wayland";
-    QT_QPA_PLATFORM = "wayland";
+    # Prefer Wayland, but keep the X11 fallback for older toolkits.
+    GDK_BACKEND = "wayland,x11";
+    QT_QPA_PLATFORM = "wayland;xcb";
     MOZ_ENABLE_WAYLAND = "1";
     NIXOS_OZONE_WL = "1";
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
