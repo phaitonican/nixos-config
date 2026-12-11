@@ -81,6 +81,23 @@ in
   networking.hostName = "nixos";
   networking.networkmanager.enable = true;
 
+  # Work around a known r8169 bug on RTL8168h/8111h (XID 541): the driver
+  # enables SG/TSO by default, which causes occasional Tx queue timeouts
+  # ("NETDEV WATCHDOG: transmit queue 0 timed out", followed by
+  # "ASPM disabled on Tx timeout"). Upstream:
+  # https://bugzilla.kernel.org/show_bug.cgi?id=219717
+  # The maintainer's workaround is to disable SG/TSO on the interface.
+  systemd.services.r8169-tx-offload-workaround = {
+    description = "Disable SG/TSO on RTL8168h to avoid r8169 Tx timeouts";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "NetworkManager.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.ethtool}/bin/ethtool -K enp8s0 sg off tso off";
+    };
+  };
+
   # Time and locale
   time.timeZone = "Europe/Berlin";
   time.hardwareClockInLocalTime = true; # dual-boot with Windows
@@ -261,6 +278,7 @@ in
     wl-clipboard
     brightnessctl
     systeroid
+    ethtool
     intel-gpu-tools
     pciutils
     libva-utils
