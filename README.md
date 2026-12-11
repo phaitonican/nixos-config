@@ -19,12 +19,15 @@ My personal NixOS configuration, managed as a single flake.
 ├── flake.lock                  # Pinned nixpkgs revision
 ├── configuration.nix           # The actual system configuration
 ├── hardware-configuration.nix  # Generated: disks, filesystems, kernel modules
+├── docs/
+│   └── alternatives.md         # Disabled/reference options
+├── README.md
 └── .gitignore
 ```
 
 `configuration.nix` is grouped into sections: core system, desktop, hardware &
-AI, programs, system packages, and a block of disabled alternatives kept for
-reference.
+AI, programs, system packages, and state. Disabled alternatives live in
+`docs/alternatives.md` so they do not clutter the active configuration.
 
 ## Requirements
 
@@ -130,11 +133,14 @@ sudo nix-collect-garbage -d
 
 ## Formatting
 
-The flake provides `nixfmt` as its formatter:
+The flake provides `nixfmt` via `nixfmt-tree` as its formatter:
 
 ```bash
 nix fmt
 ```
+
+This formats every Nix file in the repository, including
+`hardware-configuration.nix`.
 
 ## Making changes
 
@@ -161,14 +167,17 @@ From the NixOS installer ISO:
 # Partition and mount the target, then generate hardware config
 sudo nixos-generate-config --root /mnt
 
-# Clone this repository
-git clone https://github.com/<user>/nixos-config /mnt/etc/nixos
+# Clone this repository separately
+git clone https://github.com/phaitonican/nixos-config /mnt/etc/nixos-config
 
 # Copy the generated hardware config into the repo
-sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/etc/nixos/nixos-config/
+sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/etc/nixos-config/
 
 # Install
-sudo nixos-install --flake /mnt/etc/nixos/nixos-config#nixos
+sudo nixos-install --flake /mnt/etc/nixos-config#nixos
+
+# Set a password for the main user before rebooting
+sudo nixos-enter --root /mnt -c 'passwd cenk'
 ```
 
 `hardware-configuration.nix` is machine-specific: replace it with the one

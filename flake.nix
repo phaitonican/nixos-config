@@ -27,6 +27,6 @@
       packages.${system}.default = self.nixosConfigurations.nixos.config.system.build.toplevel;
 
       # `nix fmt` formats the Nix files in this repository.
-      formatter.${system} = pkgs.nixfmt;
+      formatter.${system} = pkgs.nixfmt-tree;
     };
 }

@@ -6,10 +6,19 @@
 #   3. Hardware & AI    - Intel graphics, Ollama
 #   4. Programs         - shell, browser, gaming, virtualisation
 #   5. System packages
-#   6. Disabled options - alternatives kept for reference
+#   6. State
+#
+# Disabled/reference alternatives live in docs/alternatives.md.
 
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
+let
+  # Keep the familiar `7z` command while using maintained 7-Zip 26.
+  sevenZipCompat = pkgs.runCommand "7z-compat" { } ''
+    mkdir -p $out/bin
+    ln -s ${pkgs._7zz}/bin/7zz $out/bin/7z
+  '';
+in
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -24,7 +33,6 @@
   ];
   nixpkgs.config.allowUnfree = true;
   # Optimise the store on a schedule instead of during every build.
-  nix.settings.auto-optimise-store = false;
   nix.optimise.automatic = true;
   nix.gc = {
     automatic = true;
@@ -100,10 +108,9 @@
     extraGroups = [
       "networkmanager"
       "wheel"
-      "audio"
-      "input"
       "kvm"
       "docker"
+      "libvirtd"
     ];
   };
 
@@ -117,7 +124,6 @@
   # COSMIC desktop
   services.desktopManager.cosmic.enable = true;
   services.displayManager.cosmic-greeter.enable = true;
-  services.geoclue2.enable = true; # fixes COSMIC shutdown
 
   # Session-wide environment variables, Wayland first.
   environment.sessionVariables = {
@@ -160,8 +166,6 @@
   ];
 
   # Audio (PipeWire)
-  services.pulseaudio.enable = false;
-  security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
     alsa.enable = true;
@@ -186,10 +190,8 @@
       intel-compute-runtime
       intel-media-driver
       vpl-gpu-rt
-      libvdpau-va-gl
       level-zero # Level Zero loader + zeinfo, for SYCL/oneAPI/OpenVINO
       vulkan-loader
-      vulkan-validation-layers
     ];
     # 32-bit VA-API, for 32-bit Steam/Proton video paths.
     extraPackages32 = with pkgs.pkgsi686Linux; [ intel-media-driver ];
@@ -207,10 +209,15 @@
   # ------------------------------------------------------------------
 
   # Shell
-  programs.fish.enable = true;
+  programs.fish = {
+    enable = true;
+    interactiveShellInit = ''
+      nix-your-shell fish | source
+    '';
+  };
   users.defaultUserShell = pkgs.fish;
-  environment.shells = with pkgs; [ fish ];
   programs.starship.enable = true;
+  programs.zoxide.enable = true;
 
   # Browser
   programs.firefox.enable = true;
@@ -230,7 +237,6 @@
   virtualisation.libvirtd.enable = true;
   virtualisation.spiceUSBRedirection.enable = true;
   virtualisation.docker.enable = true;
-  users.groups.libvirtd.members = [ "cenk" ];
 
   # ------------------------------------------------------------------
   # 5. System packages
@@ -244,16 +250,13 @@
     fd
     rip2
     ouch
-    zoxide
     parted
     gparted
     wget
     git
     git-lfs
     unzip
-    minizip
-    p7zip
-    unrar
+    sevenZipCompat
     xarchiver
     wl-clipboard
     brightnessctl
@@ -303,55 +306,4 @@
   # ------------------------------------------------------------------
 
   system.stateVersion = "25.11";
-
-  # ------------------------------------------------------------------
-  # 6. Disabled / alternative options (kept for reference)
-  # ------------------------------------------------------------------
-
-  # Disable the swap file above:
-  # swapDevices = lib.mkForce [ ];
-
-  # GNOME instead of COSMIC:
-  # services.xserver = {
-  #   enable = true;
-  #   displayManager.gdm.enable = true;
-  #   desktopManager.gnome = {
-  #     enable = true;
-  #     extraGSettingsOverridePackages = [ pkgs.mutter ];
-  #     extraGSettingsOverrides = ''
-  #       [org.gnome.mutter]
-  #       experimental-features=['variable-refresh-rate']
-  #     '';
-  #   };
-  #   xkb.layout = "de,de";
-  # };
-  #
-  # environment.gnome.excludePackages = with pkgs; [
-  #   atomix
-  #   cheese
-  #   epiphany
-  #   evince
-  #   geary
-  #   gedit
-  #   gnome-characters
-  #   gnome-music
-  #   gnome-photos
-  #   gnome-terminal
-  #   gnome-tour
-  #   hitori
-  #   iagno
-  #   tali
-  # ];
-
-  # VirtualBox instead of libvirt:
-  # virtualisation.virtualbox.host.enable = true;
-  # users.extraGroups.vboxusers.members = [ "cenk" ];
-
-  # ADB:
-  # programs.adb.enable = true;
-
-  # Packages not currently installed:
-  # yarn, mpv, ffmpeg, jdk, rkdeveloptool, tor-browser, qemu,
-  # tiled, gnome-tweaks, papers, showtime, dconf-editor, spacedrive,
-  # appflowy, warp-terminal
 }
