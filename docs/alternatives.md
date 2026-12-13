@@ -15,19 +15,16 @@ swapDevices = lib.mkForce [ ];
 ## GNOME instead of COSMIC
 
 ```nix
-services.xserver = {
+services.displayManager.gdm.enable = true;
+services.desktopManager.gnome = {
   enable = true;
-  displayManager.gdm.enable = true;
-  desktopManager.gnome = {
-    enable = true;
-    extraGSettingsOverridePackages = [ pkgs.mutter ];
-    extraGSettingsOverrides = ''
-      [org.gnome.mutter]
-      experimental-features=['variable-refresh-rate']
-    '';
-  };
-  xkb.layout = "de,de";
+  extraGSettingsOverridePackages = [ pkgs.mutter ];
+  extraGSettingsOverrides = ''
+    [org.gnome.mutter]
+    experimental-features=['variable-refresh-rate']
+  '';
 };
+services.xserver.xkb.layout = "de,de";
 
 environment.gnome.excludePackages = with pkgs; [
   atomix
@@ -52,6 +49,8 @@ environment.gnome.excludePackages = with pkgs; [
 ```nix
 virtualisation.virtualbox.host.enable = true;
 users.extraGroups.vboxusers.members = [ "cenk" ];
+# Linux 6.12+ grabs hardware virtualization on KVM load, blocking VirtualBox.
+boot.kernelParams = [ "kvm.enable_virt_at_load=0" ];
 ```
 
 ## ADB

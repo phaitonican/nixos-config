@@ -25,8 +25,6 @@ in
     parted
     gparted
     wget
-    git
-    git-lfs
     unzip
     sevenZipCompat
     xarchiver
@@ -37,7 +35,6 @@ in
     pciutils
     libva-utils
     clinfo
-    nix-your-shell
     kondo
 
     # Editors and development

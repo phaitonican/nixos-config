@@ -1,17 +1,23 @@
-# Programs: shell, browser, gaming, virtualisation.
-{ pkgs, ... }:
+# Programs: shell, git, browser, gaming, virtualisation.
+{ lib, pkgs, ... }:
 
 {
   # Shell
   programs.fish = {
     enable = true;
     interactiveShellInit = ''
-      nix-your-shell fish | source
+      ${lib.getExe pkgs.nix-your-shell} fish | source
     '';
   };
   users.defaultUserShell = pkgs.fish;
   programs.starship.enable = true;
   programs.zoxide.enable = true;
+
+  # Version control
+  programs.git = {
+    enable = true;
+    lfs.enable = true;
+  };
 
   # Browser
   programs.firefox.enable = true;

@@ -25,7 +25,7 @@ My personal NixOS configuration, managed as a single flake.
 │   ├── core.nix                       # Nix, boot, swap, networking, locale
 │   ├── desktop.nix                    # COSMIC, session env, fonts, audio
 │   ├── hardware.nix                   # Power, firmware, Intel graphics, Ollama
-│   ├── programs.nix                   # Shell, browser, gaming, virtualisation
+│   ├── programs.nix                   # Shell, git, browser, gaming, virtualisation
 │   └── packages.nix                   # environment.systemPackages
 ├── docs/
 │   └── alternatives.md                # Disabled/reference options

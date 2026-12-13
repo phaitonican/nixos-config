@@ -20,10 +20,6 @@
     EDITOR = "hx";
     VISUAL = "hx";
 
-    # Intel media / Level Zero
-    LIBVA_DRIVER_NAME = "iHD";
-    ZET_ENABLE_PROGRAM_DEBUGGING = "0";
-
     # COSMIC
     XCURSOR_THEME = "Adwaita";
     COSMIC_DATA_CONTROL_ENABLED = "1";

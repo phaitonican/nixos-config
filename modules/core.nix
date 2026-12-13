@@ -35,14 +35,6 @@
     "rd.systemd.show_status=false"
     "rd.udev.log_level=3"
     "udev.log_priority=3"
-    "kvm.enable_virt_at_load=0"
-    # Intel Arc A750 (DG2, 8086:56a1) stays on i915 for now: hardware
-    # video encode (VA-API/QSV) is broken on xe with the current kernel
-    # and media driver. DG2 enables GuC/HuC automatically, so no
-    # i915.enable_guc parameter is needed. To retry xe, swap the two
-    # force_probe lines below.
-    # "i915.force_probe=!56a1"
-    # "xe.force_probe=56a1"
   ];
 
   # 16 GiB swap file.

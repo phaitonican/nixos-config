@@ -12,9 +12,6 @@
 
 { ... }:
 
-let
-  username = "cenk";
-in
 {
   imports = [
     ./hardware-configuration.nix
@@ -30,7 +27,7 @@ in
   networking.hostName = "nixos";
 
   # Users
-  users.users.${username} = {
+  users.users.cenk = {
     isNormalUser = true;
     description = "Cenk";
     extraGroups = [
