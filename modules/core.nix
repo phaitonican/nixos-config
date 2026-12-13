@@ -19,6 +19,9 @@
   # Run unpatched dynamically linked binaries (AppImages, downloaded tools).
   programs.nix-ld.enable = true;
 
+  # Rust CLI helper for NixOS rebuilds, diffs and store maintenance.
+  programs.nh.enable = true;
+
   # Memory-safe sudo implementation (replaces the default sudo).
   security.sudo-rs.enable = true;
 
@@ -37,7 +40,8 @@
     "udev.log_priority=3"
   ];
 
-  # 16 GiB swap file.
+  # Compressed RAM swap ahead of the 16 GiB disk swap file.
+  zramSwap.enable = true;
   swapDevices = [
     {
       device = "/var/lib/swapfile";
@@ -51,6 +55,8 @@
   # Time and locale
   time.timeZone = "Europe/Berlin";
   time.hardwareClockInLocalTime = true; # dual-boot with Windows
+  # Memory-safe Rust NTP client (replaces systemd-timesyncd).
+  services.ntpd-rs.enable = true;
   # Every locale category inherits the default, so no LC_* overrides are
   # needed. Add i18n.extraLocaleSettings only for a category that must differ
   # (for example LC_TIME for a 12-hour clock).

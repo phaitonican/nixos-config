@@ -5,7 +5,7 @@ Guidance for automated agents and humans working on this repository.
 ## What this repository is
 
 A personal NixOS desktop configuration, managed as a single flake. One host,
-`nixos`, running COSMIC (Wayland) on Intel Arc graphics with Ollama.
+`nixos`, running COSMIC (Wayland) on Intel Arc graphics with `llama.cpp`.
 
 ## Primary goal
 
@@ -15,6 +15,10 @@ Correctness is demonstrated by formatting, evaluation and builds — not asserte
 - Prefer stock nixpkgs options and packages over custom derivations, overlays
   or shell scripts. Add a custom piece only when stock cannot do the job, and
   explain *why* next to it.
+- Prefer mature, memory-safe Rust alternatives from nixpkgs when adding or
+  replacing tools and services (for example `sudo-rs`, `ntpd-rs`, `nh`,
+  `ripgrep`, `fd`, `bat`, `lsd`), provided they are daily-driver ready and do
+  not sacrifice stability or compatibility.
 - Keep each module focused on one concern. NixOS merges modules automatically,
   so do not duplicate an option across files.
 - Keep existing functionality. Do not silently drop a feature or package to
@@ -53,7 +57,7 @@ Correctness is demonstrated by formatting, evaluation and builds — not asserte
   modules. Machine-specific; do not reuse across machines.
 - `modules/core.nix`: Nix, boot, swap, networking, time/locale, printing.
 - `modules/desktop.nix`: COSMIC, session environment, fonts, PipeWire.
-- `modules/hardware.nix`: power management, firmware, Intel graphics, Ollama.
+- `modules/hardware.nix`: power management, firmware, Intel graphics, `llama.cpp`.
 - `modules/programs.nix`: shell, browser, gaming, virtualisation.
 - `modules/packages.nix`: `environment.systemPackages` and the 7-Zip wrapper.
 - `docs/alternatives.md`: disabled/reference options, intentionally not

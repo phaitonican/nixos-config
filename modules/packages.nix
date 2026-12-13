@@ -20,6 +20,11 @@ in
     killall
     lsd
     fd
+    ripgrep
+    bat
+    dust
+    xh
+    bottom
     rip2
     ouch
     parted
@@ -41,6 +46,8 @@ in
     antigravity-cli
     helix
     zed-editor
+    delta
+    jujutsu
     nixd
     nil
     nixfmt
@@ -60,7 +67,6 @@ in
     # Browsers and communication
     chromium
     discord
-    element-desktop
     fractal
 
     # Games

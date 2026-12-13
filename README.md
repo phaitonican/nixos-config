@@ -199,7 +199,8 @@ generated on the target machine rather than reusing this repo's copy.
 
 - **Dual boot with Windows:** `time.hardwareClockInLocalTime = true` keeps the
   hardware clock in local time, as Windows expects.
-- **Swap:** a 16 GiB swap file at `/var/lib/swapfile`.
+- **Swap:** compressed RAM swap (`zramSwap`) ahead of a 16 GiB swap file at
+  `/var/lib/swapfile`.
 - **Graphics:** Intel VA-API, OpenCL, Level Zero and Vulkan; llama.cpp runs on
   the Vulkan backend.
 - **State version:** `system.stateVersion` is intentionally pinned and should
