@@ -41,7 +41,7 @@ in
     kondo
 
     # Editors and development
-    antigravity-ide
+    antigravity-cli
     helix
     zed-editor
     nixd
