@@ -172,6 +172,114 @@ deploy .#<node>           # deploy a single node
 deploy --dry-activate .   # preview changes without activating
 ```
 
+## Rust tool replacements
+
+This configuration installs Rust alternatives for many classic CLI tools and
+system services. The traditional tools remain available as fallbacks (except
+`sudo` and `systemd-timesyncd`, which are replaced transparently).
+
+| Classic tool | Replacement | Command | Purpose |
+|---|---|---|---|
+| `ls` | `lsd` | `lsd` | Directory listing with icons, colors and tree view |
+| `cat` | `bat` | `bat` | File viewer with syntax highlighting and paging |
+| `find` | `fd` | `fd` | Fast, `.gitignore`-aware file finder |
+| `grep` | `ripgrep` | `rg` | Fast recursive text search |
+| `cd` | `zoxide` | `z` / `zi` | Smart directory jumper based on frecency |
+| `du` | `dust` | `dust` | Visual disk-usage tree |
+| `rm` | `rip2` | `rip` | Safe deletion to a graveyard with undo |
+| `tar` / `unzip` | `ouch` | `ouch` | Unified archive compress, decompress and list |
+| `curl` | `xh` | `xh` | Friendly HTTP client for APIs |
+| `top` / `htop` | `bottom` | `btm` | Terminal system and process monitor |
+| `sysctl` | `systeroid` | `systeroid` / `systeroid-tui` | Kernel parameter viewer/editor (CLI and TUI) |
+| `diff` | `delta` | `delta` | Syntax-highlighted diff viewer |
+| `vim` / `nano` | `helix` | `hx` | Modal terminal editor (set as `$EDITOR`) |
+| `git` | `jujutsu` | `jj` | Git-compatible version control system |
+| `nixos-rebuild` | `nh` | `nh` | NixOS rebuilds and cleanup (see [Everyday use](#everyday-use)) |
+| `sudo` | `sudo-rs` | `sudo` | Drop-in memory-safe `sudo` replacement |
+| `systemd-timesyncd` | `ntpd-rs` | `ntp-ctl` | Background NTP time sync service |
+
+### Files, search & navigation
+
+```bash
+# List files with details, or as a 2-level tree
+lsd -la
+lsd --tree --depth 2
+
+# View a file with syntax highlighting (use -p for plain output)
+bat modules/core.nix
+bat -p modules/core.nix
+
+# Jump to a frequently visited directory, or pick interactively
+z nixos
+zi
+
+# Find files by name or extension (use -H to include hidden files)
+fd core
+fd -e nix
+fd -H gitignore
+
+# Search file contents (filter by file type with -t, ignore case with -i)
+rg "ntpd-rs"
+rg -t nix -i "vulkan"
+```
+
+### Disk, archives & safe deletion
+
+```bash
+# Show largest directories (limit depth with -d)
+dust
+dust -d 2 ~
+
+# Delete safely to the graveyard, inspect it, or undo the last deletion
+rip unwanted-file.txt
+rip -s
+rip -u
+
+# Decompress, compress, or list any common archive format
+ouch d archive.tar.gz
+ouch c folder/ archive.tar.zst
+ouch l archive.zip
+
+# Clean build artifacts (target/, node_modules/, etc.) in project directories
+kondo
+```
+
+### Network & system
+
+```bash
+# Send GET or JSON POST requests
+xh https://example.com
+xh POST https://httpbin.org/post name=nixos
+
+# Monitor CPU, memory, disks, network and processes
+btm
+
+# Inspect kernel parameters via CLI or interactive TUI
+systeroid vm.swappiness
+systeroid-tui
+
+# Check NTP synchronisation status (ntpd-rs)
+ntp-ctl status
+```
+
+### Editing & version control
+
+```bash
+# Open a file in Helix, or launch the built-in interactive tutorial
+hx modules/packages.nix
+hx --tutor
+
+# View syntax-highlighted diffs
+delta file_a.nix file_b.nix
+git diff | delta
+
+# Use Jujutsu (works alongside Git via `jj git init --colocate`)
+jj status
+jj log
+jj diff
+jj commit -m "Describe change"
+```
+
 ## Formatting
 
 The flake provides `nixfmt` via `nixfmt-tree` as its formatter:
