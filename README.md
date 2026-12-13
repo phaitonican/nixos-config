@@ -1,182 +1,130 @@
 # nixos-config
 
-My personal NixOS configuration, managed as a single flake.
+Personal NixOS desktop configuration, managed as a single flake.
 
-| | |
+| Component | Value |
 |---|---|
-| Host | `nixos` |
-| System | `x86_64-linux` |
+| Host | `nixos` (`x86_64-linux`) |
 | Channel | `nixos-unstable` |
-| Desktop | COSMIC (Wayland) |
-| Bootloader | systemd-boot (UEFI) |
+| Kernel | `linuxPackages_latest` |
+| Desktop | COSMIC (Wayland) + PipeWire |
+| GPU | Intel Arc A750 (`i915`, VA-API / OpenCL / Level Zero / Vulkan) |
+| Shell & editor | `fish` + `starship`, `helix` (`$EDITOR`) |
+| Bootloader | `systemd-boot` (UEFI, 3-generation limit) |
 | State version | `25.11` |
 
 ## Layout
 
 ```
 .
-├── flake.nix                          # Flake inputs and nixosConfigurations.nixos
+├── flake.nix                          # Flake inputs, nixosConfigurations.nixos, formatter
 ├── flake.lock                         # Pinned nixpkgs revision
 ├── hosts/
 │   └── nixos/
-│       ├── default.nix                # Host entry: imports, user, hostname, state
-│       └── hardware-configuration.nix # Generated: disks, filesystems, modules
+│       ├── default.nix                # Host entry: imports, hostname, user, stateVersion
+│       └── hardware-configuration.nix # Generated: disks, filesystems, kernel modules
 ├── modules/
-│   ├── core.nix                       # Nix, boot, swap, networking, locale
-│   ├── desktop.nix                    # COSMIC, session env, fonts, audio
+│   ├── core.nix                       # Nix, boot, swap, networking, time/locale, printing
+│   ├── desktop.nix                    # COSMIC, Wayland env, fonts, PipeWire
 │   ├── hardware.nix                   # Power, firmware, Intel graphics, llama.cpp
 │   ├── programs.nix                   # Shell, git, browser, gaming, virtualisation
-│   └── packages.nix                   # environment.systemPackages
+│   └── packages.nix                   # environment.systemPackages and 7-Zip wrapper
 ├── docs/
-│   └── alternatives.md                # Disabled/reference options
+│   └── alternatives.md                # Disabled/reference options (not imported)
+├── AGENTS.md                          # Repo conventions and invariants
 ├── README.md
 └── .gitignore
 ```
 
-`hosts/nixos/default.nix` is the entry point for the machine: it imports the
-generated hardware config and the `modules/` files, then sets host-specific
-values (hostname, user, `system.stateVersion`). Each file in `modules/` is a
-plain NixOS module covering one concern, so Nix merges them automatically.
-Disabled alternatives live in `docs/alternatives.md` so they do not clutter the
-active configuration.
+`hosts/nixos/default.nix` is the sole entry point: it imports the generated
+hardware config and every module under `modules/`, then sets host-specific
+values (hostname, user, `system.stateVersion`). Each file in `modules/` covers
+one concern and is merged automatically by NixOS.
 
-## Requirements
+## Everyday workflow
 
-- Nix with flakes enabled. On an existing NixOS system this is already set in
-  `modules/core.nix`; otherwise add to `~/.config/nix/nix.conf`:
+Run all commands from the repository root (flake attribute `.#nixos`).
+`nh` is enabled for day-to-day operations, with `nixos-rebuild` as the fallback.
 
-  ```nix
-  experimental-features = nix-command flakes
-  ```
+| Task | `nh` | Fallback |
+|---|---|---|
+| Rebuild and activate | `nh os switch .` | `sudo nixos-rebuild switch --flake .#nixos` |
+| Build without activating | `nh os build .` | `sudo nixos-rebuild build --flake .#nixos` |
+| Activate until next reboot | `nh os test .` | `sudo nixos-rebuild test --flake .#nixos` |
+| Build for next boot only | `nh os boot .` | `sudo nixos-rebuild boot --flake .#nixos` |
+| Roll back one generation | `nh os rollback` | `sudo nixos-rebuild switch --rollback` |
+| Delete old generations | `nh clean all --keep-since 14d` | `sudo nix-collect-garbage -d` |
 
-- Root privileges for anything that touches the system profile
-  (`nixos-rebuild`, `nixos-install`).
+You can also list generations with `sudo nixos-rebuild list-generations`, pick
+an older generation in the `systemd-boot` menu at startup, or build the full
+system closure directly via the default package (`nix build .#`).
 
-## Everyday use
+### Updating
 
-All commands are run from the repository root. The flake attribute is `.#nixos`.
-`nh` is enabled for day-to-day rebuilds (with `nixos-rebuild` as the fallback).
-
-### Rebuild and activate
-
-```bash
-nh os switch .
-# Fallback:
-sudo nixos-rebuild switch --flake .#nixos
-```
-
-This builds the new generation, makes it the boot default, and activates it
-immediately.
-
-### Build without activating
-
-Useful for checking that the configuration evaluates and compiles before you
-commit to it:
-
-```bash
-nh os build .
-# Fallback:
-sudo nixos-rebuild build --flake .#nixos
-```
-
-The result is a symlink named `./result` (ignored by git).
-
-### Activate without making it the boot default
-
-```bash
-nh os test .
-# Fallback:
-sudo nixos-rebuild test --flake .#nixos
-```
-
-A reboot returns you to the previous generation.
-
-### Build and set as next boot default, without activating
-
-```bash
-nh os boot .
-# Fallback:
-sudo nixos-rebuild boot --flake .#nixos
-```
-
-### Build the whole system closure directly
-
-`flake.nix` exposes the system toplevel as the default package:
-
-```bash
-nix build .#
-```
-
-## Updating
-
-Pinned inputs are recorded in `flake.lock`. To update inputs and rebuild in one
-step:
+Update inputs and rebuild in one step:
 
 ```bash
 nh os switch . --update
 ```
 
-Or update and rebuild separately:
+Or update `flake.lock` separately before rebuilding:
 
 ```bash
-# Update every input
-nix flake update
-
-# ...or only nixpkgs
-nix flake update nixpkgs
-
-# Inspect what is currently pinned
-nix flake metadata
-
-# Rebuild and activate
-nh os switch .
-# Fallback:
-sudo nixos-rebuild switch --flake .#nixos
+nix flake update          # update all inputs
+nix flake update nixpkgs  # update only nixpkgs
+nix flake metadata        # inspect pinned revisions
 ```
 
-Updating `flake.lock` is a normal commit; keep it in version control so every
-machine and every rebuild uses the same revision.
+Commit `flake.lock` with the change that requires it.
 
-## Rollback & cleanup
+### Making changes
 
-Every rebuild creates a new generation. If something breaks:
+1. Edit the matching file in `modules/` (or add a new module and import it from
+   `hosts/nixos/default.nix`).
+2. Format Nix files (`nixfmt-tree`): `nix fmt`
+3. Validate: `nh os build .` (or fast eval-only check:
+   `nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath`)
+4. Apply: `nh os switch .`
+5. Commit, including `flake.lock` if it changed.
 
-```bash
-# List generations
-sudo nixos-rebuild list-generations
+For one-off tools, prefer `nix shell nixpkgs#<package>` over adding them to
+`modules/packages.nix`.
 
-# Switch back to the previous generation
-nh os rollback
-# Fallback:
-sudo nixos-rebuild switch --rollback
+> **Flakes and git:** in a git repository, Nix only sees tracked files.
+> `git add` new files before building, or use `--flake path:.#nixos` to include
+> untracked files. On a machine without flakes enabled yet, add
+> `experimental-features = nix-command flakes` to `~/.config/nix/nix.conf`.
 
-# Or pick an older generation in the systemd-boot menu at startup
-```
+## System highlights
 
-To free disk space by deleting old generations:
+- **Local LLM (`llama.cpp`):** runs as a Vulkan-accelerated systemd service in
+  router mode on `http://127.0.0.1:8080`, serving `qwen3:8b` (`Q4_K_M`, cached
+  in `/var/cache/llama-cpp`). Models load on demand and unload after 5 minutes
+  of inactivity so VRAM stays free for desktop and gaming. CLI tools
+  (`llama-cli`, `llama-server`, `llama-bench`) are also installed.
+- **Intel Arc A750:** stays on `i915` rather than `xe` while hardware video
+  encode (VA-API/QSV) is broken on `xe`; `LIBVA_DRIVER_NAME=iHD` and 32-bit
+  `intel-media-driver` are configured for Steam/Proton.
+- **Boot & garbage collection:** the 200 MiB ESP is shared with Windows, so
+  `systemd-boot` is capped at 3 generations (`configurationLimit = 3`). Weekly
+  automatic GC deletes generations older than 14 days and store optimisation
+  runs automatically.
+- **Dual boot & swap:** `time.hardwareClockInLocalTime = true` matches Windows.
+  Compressed RAM swap (`zramSwap`) sits ahead of a 16 GiB swap file at
+  `/var/lib/swapfile`.
+- **Gaming, virtualisation & binaries:** Steam (Remote Play, local transfers,
+  GameMode, Gamescope), Docker, libvirt/`virt-manager` (with SPICE USB
+  redirection), and `nix-ld` for unpatched dynamically linked binaries.
+- **Secrets & state:** this repository is public and contains no secrets (use
+  `sops-nix` or `agenix` if needed; `hardware-configuration.nix` only contains
+  disk UUIDs). `system.stateVersion` is pinned and should not be bumped
+  casually.
 
-```bash
-nh clean all --keep-since 14d
-# Fallback:
-sudo nix-collect-garbage -d
-```
+## Rust tools & services
 
-## Remote deployments (`deploy-rs`)
-
-`deploy-rs` is installed system-wide for deploying other flakes (such as remote
-hosts) over SSH with automatic rollback:
-
-```bash
-deploy .                  # deploy all nodes defined in the current flake
-deploy .#<node>           # deploy a single node
-deploy --dry-activate .   # preview changes without activating
-```
-
-## Rust tool replacements
-
-This configuration installs Rust alternatives for many classic CLI tools and
-system services. The traditional tools remain available as fallbacks (except
-`sudo` and `systemd-timesyncd`, which are replaced transparently).
+This configuration installs mature Rust alternatives for many classic CLI tools
+and services. Traditional tools remain available as fallbacks, except `sudo`
+and `systemd-timesyncd`, which are replaced transparently.
 
 | Classic tool | Replacement | Command | Purpose |
 |---|---|---|---|
@@ -192,122 +140,14 @@ system services. The traditional tools remain available as fallbacks (except
 | `top` / `htop` | `bottom` | `btm` | Terminal system and process monitor |
 | `sysctl` | `systeroid` | `systeroid` / `systeroid-tui` | Kernel parameter viewer/editor (CLI and TUI) |
 | `diff` | `delta` | `delta` | Syntax-highlighted diff viewer |
-| `vim` / `nano` | `helix` | `hx` | Modal terminal editor (set as `$EDITOR`) |
+| `vim` / `nano` | `helix` | `hx` | Modal terminal editor (`$EDITOR` / `$VISUAL`) |
 | `git` | `jujutsu` | `jj` | Git-compatible version control system |
-| `nixos-rebuild` | `nh` | `nh` | NixOS rebuilds and cleanup (see [Everyday use](#everyday-use)) |
+| `nixos-rebuild` | `nh` | `nh` | NixOS rebuilds, diffs and store cleanup |
 | `sudo` | `sudo-rs` | `sudo` | Drop-in memory-safe `sudo` replacement |
 | `systemd-timesyncd` | `ntpd-rs` | `ntp-ctl` | Background NTP time sync service |
-
-### Files, search & navigation
-
-```bash
-# List files with details, or as a 2-level tree
-lsd -la
-lsd --tree --depth 2
-
-# View a file with syntax highlighting (use -p for plain output)
-bat modules/core.nix
-bat -p modules/core.nix
-
-# Jump to a frequently visited directory, or pick interactively
-z nixos
-zi
-
-# Find files by name or extension (use -H to include hidden files)
-fd core
-fd -e nix
-fd -H gitignore
-
-# Search file contents (filter by file type with -t, ignore case with -i)
-rg "ntpd-rs"
-rg -t nix -i "vulkan"
-```
-
-### Disk, archives & safe deletion
-
-```bash
-# Show largest directories (limit depth with -d)
-dust
-dust -d 2 ~
-
-# Delete safely to the graveyard, inspect it, or undo the last deletion
-rip unwanted-file.txt
-rip -s
-rip -u
-
-# Decompress, compress, or list any common archive format
-ouch d archive.tar.gz
-ouch c folder/ archive.tar.zst
-ouch l archive.zip
-
-# Clean build artifacts (target/, node_modules/, etc.) in project directories
-kondo
-```
-
-### Network & system
-
-```bash
-# Send GET or JSON POST requests
-xh https://example.com
-xh POST https://httpbin.org/post name=nixos
-
-# Monitor CPU, memory, disks, network and processes
-btm
-
-# Inspect kernel parameters via CLI or interactive TUI
-systeroid vm.swappiness
-systeroid-tui
-
-# Check NTP synchronisation status (ntpd-rs)
-ntp-ctl status
-```
-
-### Editing & version control
-
-```bash
-# Open a file in Helix, or launch the built-in interactive tutorial
-hx modules/packages.nix
-hx --tutor
-
-# View syntax-highlighted diffs
-delta file_a.nix file_b.nix
-git diff | delta
-
-# Use Jujutsu (works alongside Git via `jj git init --colocate`)
-jj status
-jj log
-jj diff
-jj commit -m "Describe change"
-```
-
-## Formatting
-
-The flake provides `nixfmt` via `nixfmt-tree` as its formatter:
-
-```bash
-nix fmt
-```
-
-This formats every Nix file in the repository, including
-`hardware-configuration.nix`.
-
-## Making changes
-
-1. Edit the relevant module in `modules/` (or add a new one and import it from
-   `hosts/nixos/default.nix`).
-2. Format: `nix fmt`
-3. Validate: `nh os build .` (or `sudo nixos-rebuild build --flake .#nixos`)
-4. Apply: `nh os switch .` (or `sudo nixos-rebuild switch --flake .#nixos`)
-5. Commit, including `flake.lock` if it changed.
-
-To add a package, append it to `environment.systemPackages` in
-`modules/packages.nix` and rebuild. For one-off use, `nix shell nixpkgs#<package>`
-avoids touching the system.
-
-> **Flakes and git:** when the directory is a git repository, the flake only
-> sees files tracked by git. New files must be `git add`ed before
-> `nixos-rebuild` will notice them. If you want to build with untracked files,
-> use `--flake path:.#nixos` instead.
+| — | `starship` | `starship` | Cross-shell prompt (enabled for `fish`) |
+| — | `kondo` | `kondo` | Clean build artifacts (`target/`, `node_modules/`, …) |
+| — | `deploy-rs` | `deploy` | Deploy remote NixOS flakes over SSH with rollback |
 
 ## Fresh install
 
@@ -320,7 +160,7 @@ sudo nixos-generate-config --root /mnt
 # Clone this repository separately
 git clone https://github.com/phaitonican/nixos-config /mnt/etc/nixos-config
 
-# Copy the generated hardware config into the repo
+# Replace the repo's hardware config with the one generated on this machine
 sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/etc/nixos-config/hosts/nixos/
 
 # Install
@@ -330,20 +170,5 @@ sudo nixos-install --flake /mnt/etc/nixos-config#nixos
 sudo nixos-enter --root /mnt -c 'passwd cenk'
 ```
 
-`hardware-configuration.nix` is machine-specific: replace it with the one
-generated on the target machine rather than reusing this repo's copy.
-
-## Notes
-
-- **Dual boot with Windows:** `time.hardwareClockInLocalTime = true` keeps the
-  hardware clock in local time, as Windows expects.
-- **Swap:** compressed RAM swap (`zramSwap`) ahead of a 16 GiB swap file at
-  `/var/lib/swapfile`.
-- **Graphics:** Intel VA-API, OpenCL, Level Zero and Vulkan; llama.cpp runs on
-  the Vulkan backend.
-- **State version:** `system.stateVersion` is intentionally pinned and should
-  not be bumped casually — see the NixOS manual.
-- **Secrets:** this repository contains no secrets. If you add any, use
-  `sops-nix` or `agenix` rather than committing them.
-- `hardware-configuration.nix` contains disk UUIDs. Harmless, but be aware of it
-  if the repository is public.
+`hardware-configuration.nix` is machine-specific—always replace it with the
+file generated on the target machine rather than reusing this repo's copy.
