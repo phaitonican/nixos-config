@@ -157,17 +157,19 @@ From the NixOS installer ISO:
 # Partition and mount the target, then generate hardware config
 sudo nixos-generate-config --root /mnt
 
-# Clone this repository separately
-git clone https://github.com/phaitonican/nixos-config /mnt/etc/nixos-config
+# Clone this repository into a temporary directory
+git clone https://github.com/phaitonican/nixos-config /tmp/nixos-config
 
 # Replace the repo's hardware config with the one generated on this machine
-sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/etc/nixos-config/hosts/nixos/
+cp /mnt/etc/nixos/hardware-configuration.nix /tmp/nixos-config/hosts/nixos/
 
 # Install
-sudo nixos-install --flake /mnt/etc/nixos-config#nixos
+sudo nixos-install --flake /tmp/nixos-config#nixos
 
-# Set a password for the main user before rebooting
+# Set a password for the main user and move the repo into their home directory
 sudo nixos-enter --root /mnt -c 'passwd cenk'
+sudo mv /tmp/nixos-config /mnt/home/cenk/nixos-config
+sudo nixos-enter --root /mnt -c 'chown -R cenk:users /home/cenk/nixos-config'
 ```
 
 `hardware-configuration.nix` is machine-specific—always replace it with the
