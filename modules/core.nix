@@ -59,18 +59,10 @@
   # Time and locale
   time.timeZone = "Europe/Berlin";
   time.hardwareClockInLocalTime = true; # dual-boot with Windows
+  # Every locale category inherits the default, so no LC_* overrides are
+  # needed. Add i18n.extraLocaleSettings only for a category that must differ
+  # (for example LC_TIME for a 12-hour clock).
   i18n.defaultLocale = "de_DE.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "de_DE.UTF-8";
-    LC_IDENTIFICATION = "de_DE.UTF-8";
-    LC_MEASUREMENT = "de_DE.UTF-8";
-    LC_MONETARY = "de_DE.UTF-8";
-    LC_NAME = "de_DE.UTF-8";
-    LC_NUMERIC = "de_DE.UTF-8";
-    LC_PAPER = "de_DE.UTF-8";
-    LC_TELEPHONE = "de_DE.UTF-8";
-    LC_TIME = "de_DE.UTF-8";
-  };
 
   # Keyboard. X11 is disabled (COSMIC is Wayland-only and stores its own
   # layout per user), so only the console keymap applies here.

@@ -1,4 +1,9 @@
 # System packages.
+#
+# Rule: if NixOS has an option for a program, set the option in the matching
+# module instead of listing the package here (for example programs.firefox or
+# programs.steam). This list is for everything nixpkgs exposes only as a
+# package.
 { pkgs, ... }:
 
 let
