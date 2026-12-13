@@ -48,6 +48,7 @@ in
     zed-editor
     delta
     jujutsu
+    deploy-rs
     nixd
     nil
     nixfmt

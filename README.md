@@ -55,10 +55,13 @@ active configuration.
 ## Everyday use
 
 All commands are run from the repository root. The flake attribute is `.#nixos`.
+`nh` is enabled for day-to-day rebuilds (with `nixos-rebuild` as the fallback).
 
 ### Rebuild and activate
 
 ```bash
+nh os switch .
+# Fallback:
 sudo nixos-rebuild switch --flake .#nixos
 ```
 
@@ -71,6 +74,8 @@ Useful for checking that the configuration evaluates and compiles before you
 commit to it:
 
 ```bash
+nh os build .
+# Fallback:
 sudo nixos-rebuild build --flake .#nixos
 ```
 
@@ -79,6 +84,8 @@ The result is a symlink named `./result` (ignored by git).
 ### Activate without making it the boot default
 
 ```bash
+nh os test .
+# Fallback:
 sudo nixos-rebuild test --flake .#nixos
 ```
 
@@ -87,6 +94,8 @@ A reboot returns you to the previous generation.
 ### Build and set as next boot default, without activating
 
 ```bash
+nh os boot .
+# Fallback:
 sudo nixos-rebuild boot --flake .#nixos
 ```
 
@@ -100,7 +109,14 @@ nix build .#
 
 ## Updating
 
-Pinned inputs are recorded in `flake.lock`. To move to newer nixpkgs:
+Pinned inputs are recorded in `flake.lock`. To update inputs and rebuild in one
+step:
+
+```bash
+nh os switch . --update
+```
+
+Or update and rebuild separately:
 
 ```bash
 # Update every input
@@ -111,18 +127,17 @@ nix flake update nixpkgs
 
 # Inspect what is currently pinned
 nix flake metadata
-```
 
-Then rebuild:
-
-```bash
+# Rebuild and activate
+nh os switch .
+# Fallback:
 sudo nixos-rebuild switch --flake .#nixos
 ```
 
 Updating `flake.lock` is a normal commit; keep it in version control so every
 machine and every rebuild uses the same revision.
 
-## Rollback
+## Rollback & cleanup
 
 Every rebuild creates a new generation. If something breaks:
 
@@ -130,7 +145,9 @@ Every rebuild creates a new generation. If something breaks:
 # List generations
 sudo nixos-rebuild list-generations
 
-# Switch back to a specific generation
+# Switch back to the previous generation
+nh os rollback
+# Fallback:
 sudo nixos-rebuild switch --rollback
 
 # Or pick an older generation in the systemd-boot menu at startup
@@ -139,7 +156,20 @@ sudo nixos-rebuild switch --rollback
 To free disk space by deleting old generations:
 
 ```bash
+nh clean all --keep-since 14d
+# Fallback:
 sudo nix-collect-garbage -d
+```
+
+## Remote deployments (`deploy-rs`)
+
+`deploy-rs` is installed system-wide for deploying other flakes (such as remote
+hosts) over SSH with automatic rollback:
+
+```bash
+deploy .                  # deploy all nodes defined in the current flake
+deploy .#<node>           # deploy a single node
+deploy --dry-activate .   # preview changes without activating
 ```
 
 ## Formatting
@@ -158,8 +188,8 @@ This formats every Nix file in the repository, including
 1. Edit the relevant module in `modules/` (or add a new one and import it from
    `hosts/nixos/default.nix`).
 2. Format: `nix fmt`
-3. Validate: `sudo nixos-rebuild build --flake .#nixos`
-4. Apply: `sudo nixos-rebuild switch --flake .#nixos`
+3. Validate: `nh os build .` (or `sudo nixos-rebuild build --flake .#nixos`)
+4. Apply: `nh os switch .` (or `sudo nixos-rebuild switch --flake .#nixos`)
 5. Commit, including `flake.lock` if it changed.
 
 To add a package, append it to `environment.systemPackages` in
