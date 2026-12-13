@@ -1,6 +1,7 @@
 # nixos-config
 
-Personal NixOS desktop configuration, managed as a single flake.
+Personal NixOS desktop configuration, managed as a single flake, preferring
+mature, memory-safe Rust tools and services where daily-driver ready.
 
 | Component | Value |
 |---|---|
@@ -122,8 +123,9 @@ For one-off tools, prefer `nix shell nixpkgs#<package>` over adding them to
 
 ## Rust tools & services
 
-This configuration installs mature Rust alternatives for many classic CLI tools
-and services. Traditional tools remain available as fallbacks, except `sudo`
+This configuration prefers mature, memory-safe Rust alternatives from nixpkgs
+whenever they are daily-driver ready and do not sacrifice stability or
+compatibility. Traditional tools remain available as fallbacks, except `sudo`
 and `systemd-timesyncd`, which are replaced transparently.
 
 | Classic tool | Replacement | Command | Purpose |
