@@ -20,7 +20,7 @@
     {
       nixosConfigurations.nixos = nixpkgs.lib.nixosSystem {
         inherit system;
-        modules = [ ./configuration.nix ];
+        modules = [ ./hosts/nixos ];
       };
 
       # `nix build` builds the complete system closure.

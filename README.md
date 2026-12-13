@@ -15,24 +15,35 @@ My personal NixOS configuration, managed as a single flake.
 
 ```
 .
-├── flake.nix                   # Flake inputs and nixosConfigurations.nixos
-├── flake.lock                  # Pinned nixpkgs revision
-├── configuration.nix           # The actual system configuration
-├── hardware-configuration.nix  # Generated: disks, filesystems, kernel modules
+├── flake.nix                          # Flake inputs and nixosConfigurations.nixos
+├── flake.lock                         # Pinned nixpkgs revision
+├── hosts/
+│   └── nixos/
+│       ├── default.nix                # Host entry: imports, user, hostname, state
+│       └── hardware-configuration.nix # Generated: disks, filesystems, modules
+├── modules/
+│   ├── core.nix                       # Nix, boot, swap, networking, locale
+│   ├── desktop.nix                    # COSMIC, session env, fonts, audio
+│   ├── hardware.nix                   # Power, firmware, Intel graphics, Ollama
+│   ├── programs.nix                   # Shell, browser, gaming, virtualisation
+│   └── packages.nix                   # environment.systemPackages
 ├── docs/
-│   └── alternatives.md         # Disabled/reference options
+│   └── alternatives.md                # Disabled/reference options
 ├── README.md
 └── .gitignore
 ```
 
-`configuration.nix` is grouped into sections: core system, desktop, hardware &
-AI, programs, system packages, and state. Disabled alternatives live in
-`docs/alternatives.md` so they do not clutter the active configuration.
+`hosts/nixos/default.nix` is the entry point for the machine: it imports the
+generated hardware config and the `modules/` files, then sets host-specific
+values (hostname, user, `system.stateVersion`). Each file in `modules/` is a
+plain NixOS module covering one concern, so Nix merges them automatically.
+Disabled alternatives live in `docs/alternatives.md` so they do not clutter the
+active configuration.
 
 ## Requirements
 
 - Nix with flakes enabled. On an existing NixOS system this is already set in
-  `configuration.nix`; otherwise add to `~/.config/nix/nix.conf`:
+  `modules/core.nix`; otherwise add to `~/.config/nix/nix.conf`:
 
   ```nix
   experimental-features = nix-command flakes
@@ -144,14 +155,15 @@ This formats every Nix file in the repository, including
 
 ## Making changes
 
-1. Edit `configuration.nix` (or add a module and import it).
+1. Edit the relevant module in `modules/` (or add a new one and import it from
+   `hosts/nixos/default.nix`).
 2. Format: `nix fmt`
 3. Validate: `sudo nixos-rebuild build --flake .#nixos`
 4. Apply: `sudo nixos-rebuild switch --flake .#nixos`
 5. Commit, including `flake.lock` if it changed.
 
 To add a package, append it to `environment.systemPackages` in
-`configuration.nix` and rebuild. For one-off use, `nix shell nixpkgs#<package>`
+`modules/packages.nix` and rebuild. For one-off use, `nix shell nixpkgs#<package>`
 avoids touching the system.
 
 > **Flakes and git:** when the directory is a git repository, the flake only
@@ -171,7 +183,7 @@ sudo nixos-generate-config --root /mnt
 git clone https://github.com/phaitonican/nixos-config /mnt/etc/nixos-config
 
 # Copy the generated hardware config into the repo
-sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/etc/nixos-config/
+sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/etc/nixos-config/hosts/nixos/
 
 # Install
 sudo nixos-install --flake /mnt/etc/nixos-config#nixos

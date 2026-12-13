@@ -1,0 +1,70 @@
+# System packages.
+{ pkgs, ... }:
+
+let
+  # Keep the familiar `7z` command while using maintained 7-Zip 26.
+  sevenZipCompat = pkgs.runCommand "7z-compat" { } ''
+    mkdir -p $out/bin
+    ln -s ${pkgs._7zz}/bin/7zz $out/bin/7z
+  '';
+in
+{
+  environment.systemPackages = with pkgs; [
+    # CLI and system utilities
+    fastfetch
+    killall
+    lsd
+    fd
+    rip2
+    ouch
+    parted
+    gparted
+    wget
+    git
+    git-lfs
+    unzip
+    sevenZipCompat
+    xarchiver
+    wl-clipboard
+    brightnessctl
+    systeroid
+    intel-gpu-tools
+    pciutils
+    libva-utils
+    clinfo
+    nix-your-shell
+    kondo
+
+    # Editors and development
+    helix
+    zed-editor
+    nixd
+    nil
+    nixfmt
+    claude-code
+    opencode
+
+    # Media and graphics
+    blender
+    gimp
+    inkscape
+    shotcut
+    vlc
+    obs-studio
+    oculante
+    vulkan-tools
+
+    # Browsers and communication
+    chromium
+    discord
+    element-desktop
+    fractal
+
+    # Games
+    airshipper
+    prismlauncher
+
+    # System monitoring
+    mission-center
+  ];
+}

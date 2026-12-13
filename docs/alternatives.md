@@ -1,11 +1,11 @@
 # Disabled / alternative options
 
 Reference snippets for switching parts of the system. These are intentionally
-not imported by `configuration.nix`.
+not imported by `hosts/nixos/default.nix`.
 
 ## Swap
 
-Disable the 16 GiB swap file configured in `configuration.nix`:
+Disable the 16 GiB swap file configured in `modules/core.nix`:
 
 ```nix
 # Requires `lib` in the module arguments.
