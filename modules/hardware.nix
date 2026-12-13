@@ -1,8 +1,8 @@
-# Hardware & AI: power management, firmware, Intel graphics, Ollama.
+# Hardware & AI: power management, firmware, Intel graphics, llama.cpp.
 #
 # This is the curated layer. The generated, machine-specific hardware config
 # lives in hosts/nixos/hardware-configuration.nix.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   # Power management and firmware updates.
@@ -40,10 +40,26 @@
     ZET_ENABLE_PROGRAM_DEBUGGING = "0";
   };
 
-  # Ollama with Vulkan acceleration. `ollama-vulkan` already sets
-  # OLLAMA_VULKAN=true and finds the system Vulkan ICDs by itself.
-  services.ollama = {
+  # llama.cpp with Vulkan acceleration in router mode on http://127.0.0.1:8080.
+  # Models are loaded on demand, cached in /var/cache/llama-cpp, and unloaded
+  # after 5 minutes of inactivity so VRAM stays free for desktop and gaming.
+  services.llama-cpp = {
     enable = true;
-    package = pkgs.ollama-vulkan;
+    package = pkgs.llama-cpp-vulkan;
+    settings = {
+      models-max = 1;
+      models-preset = pkgs.writeText "llama-models.ini" ''
+        [*]
+        sleep-idle-seconds = 300
+
+        [qwen3:8b]
+        # Q4_K_M (~5 GiB) fits comfortably in the Arc A750's 8 GiB VRAM.
+        hf-repo = Qwen/Qwen3-8B-GGUF:Q4_K_M
+      '';
+    };
   };
+
+  # Expose llama.cpp CLI tools (`llama-cli`, `llama-server`, `llama-bench`, ...)
+  # from the same Vulkan-enabled package used by the service.
+  environment.systemPackages = [ config.services.llama-cpp.package ];
 }

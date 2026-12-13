@@ -24,7 +24,7 @@ My personal NixOS configuration, managed as a single flake.
 ├── modules/
 │   ├── core.nix                       # Nix, boot, swap, networking, locale
 │   ├── desktop.nix                    # COSMIC, session env, fonts, audio
-│   ├── hardware.nix                   # Power, firmware, Intel graphics, Ollama
+│   ├── hardware.nix                   # Power, firmware, Intel graphics, llama.cpp
 │   ├── programs.nix                   # Shell, git, browser, gaming, virtualisation
 │   └── packages.nix                   # environment.systemPackages
 ├── docs/
@@ -200,8 +200,8 @@ generated on the target machine rather than reusing this repo's copy.
 - **Dual boot with Windows:** `time.hardwareClockInLocalTime = true` keeps the
   hardware clock in local time, as Windows expects.
 - **Swap:** a 16 GiB swap file at `/var/lib/swapfile`.
-- **Graphics:** Intel VA-API, OpenCL, Level Zero and Vulkan; Ollama runs on the
-  Vulkan backend.
+- **Graphics:** Intel VA-API, OpenCL, Level Zero and Vulkan; llama.cpp runs on
+  the Vulkan backend.
 - **State version:** `system.stateVersion` is intentionally pinned and should
   not be bumped casually — see the NixOS manual.
 - **Secrets:** this repository contains no secrets. If you add any, use
