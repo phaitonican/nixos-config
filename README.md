@@ -1,8 +1,8 @@
 # nixos-config
 
-Personal NixOS desktop configuration, managed as a single flake and rebuilt
-with `nh`. Mature, memory-safe Rust tools and services are preferred where they
-are daily-driver ready.
+Personal NixOS desktop configuration, managed as a single flake. Mature,
+memory-safe Rust tools and services are preferred where they are daily-driver
+ready.
 
 | Component | Value |
 |---|---|
@@ -46,30 +46,38 @@ one concern and is merged automatically by NixOS.
 ## Everyday workflow
 
 Run all commands from the repository root (flake attribute `.#nixos`).
-`nh` is enabled for day-to-day operations, with `nixos-rebuild` as the fallback.
+The standard `nixos-rebuild` workflow works directly; `nh` is also enabled as
+a Rust alternative with package diffs and store cleanup.
 
-| Task | `nh` | Fallback |
+| Task | `nixos-rebuild` | `nh` |
 |---|---|---|
-| Rebuild and activate | `nh os switch .` | `sudo nixos-rebuild switch --flake .#nixos` |
-| Update inputs and rebuild | `nh os switch . --update` | `nix flake update && sudo nixos-rebuild switch --flake .#nixos` |
-| Update only nixpkgs and rebuild | `nh os switch . -U nixpkgs` | `nix flake update nixpkgs && sudo nixos-rebuild switch --flake .#nixos` |
-| Build without activating | `nh os build .` | `sudo nixos-rebuild build --flake .#nixos` |
-| Preview activation | `nh os dry-activate .` | `sudo nixos-rebuild dry-activate --flake .#nixos` |
-| Activate until next reboot | `nh os test .` | `sudo nixos-rebuild test --flake .#nixos` |
-| Build for next boot only | `nh os boot .` | `sudo nixos-rebuild boot --flake .#nixos` |
-| List generations | `nh os info` | `sudo nixos-rebuild list-generations` |
-| Roll back one generation | `nh os rollback` | `sudo nixos-rebuild switch --rollback` |
-| Delete old generations | `nh clean all --keep-since 14d --optimise` | `sudo nix-collect-garbage -d` |
+| Rebuild and activate | `sudo nixos-rebuild switch --flake .#nixos` | `nh os switch .` |
+| Update inputs and rebuild | `nix flake update && sudo nixos-rebuild switch --flake .#nixos` | `nh os switch . --update` |
+| Update only nixpkgs and rebuild | `nix flake update nixpkgs && sudo nixos-rebuild switch --flake .#nixos` | `nh os switch . -U nixpkgs` |
+| Build without activating | `sudo nixos-rebuild build --flake .#nixos` | `nh os build .` |
+| Preview activation | `sudo nixos-rebuild dry-activate --flake .#nixos` | `nh os dry-activate .` |
+| Activate until next reboot | `sudo nixos-rebuild test --flake .#nixos` | `nh os test .` |
+| Build for next boot only | `sudo nixos-rebuild boot --flake .#nixos` | `nh os boot .` |
+| List generations | `sudo nixos-rebuild list-generations` | `nh os info` |
+| Roll back one generation | `sudo nixos-rebuild switch --rollback` | `nh os rollback` |
+| Delete old generations | `sudo nix-collect-garbage -d` | `nh clean all --keep-since 14d --optimise` |
 
-`nh` prompts for your password only when elevation is needed and shows a
-package diff before switching. You can also pick an older generation in the
-`systemd-boot` menu at startup, or build the full system closure directly via
-the default package (`nix build .#`).
+You can also pick an older generation in the `systemd-boot` menu at startup, or
+build the full system closure directly via the default package (`nix build .#`).
 
 ### Updating
 
-The shortest way to update is to let `nh` update all flake inputs and switch
-in one step:
+Update `flake.lock` with Nix and rebuild afterwards:
+
+```bash
+nix flake update          # update all inputs
+nix flake update nixpkgs  # update only nixpkgs
+nix flake metadata        # inspect pinned revisions
+sudo nixos-rebuild switch --flake .#nixos
+```
+
+With `nh`, the same update can happen in one step. It updates all flake inputs
+and switches:
 
 ```bash
 nh os switch . --update
@@ -89,27 +97,20 @@ verify without activating first:
 nh os build . --update
 ```
 
-Alternatively, update `flake.lock` with Nix and rebuild afterwards:
-
-```bash
-nix flake update          # update all inputs
-nix flake update nixpkgs  # update only nixpkgs
-nix flake metadata        # inspect pinned revisions
-```
-
 Review the generated `flake.lock` changes and commit the lock file with the
-change that requires it. If a new generation misbehaves, `nh os rollback`
-switches back immediately; `systemd-boot` also keeps the last three
-generations.
+change that requires it. If a new generation misbehaves,
+`sudo nixos-rebuild switch --rollback` (or `nh os rollback`) switches back
+immediately; `systemd-boot` also keeps the last three generations.
 
 ### Making changes
 
 1. Edit the matching file in `modules/` (or add a new module and import it from
    `hosts/nixos/default.nix`).
 2. Format Nix files (`nixfmt-tree`): `nix fmt`
-3. Validate: `nh os build .` (or fast eval-only check:
+3. Validate: `sudo nixos-rebuild build --flake .#nixos` (or `nh os build .`;
+   fast eval-only check:
    `nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath`)
-4. Apply: `nh os switch .`
+4. Apply: `sudo nixos-rebuild switch --flake .#nixos` (or `nh os switch .`)
 5. Commit, including `flake.lock` if it changed.
 
 For one-off tools, prefer `nix shell nixpkgs#<package>` over adding them to
