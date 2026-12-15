@@ -2,9 +2,10 @@
   description = "NixOS configuration for host \"nixos\"";
 
   # Usage:
-  #   sudo nixos-rebuild switch --flake .#nixos
-  #   sudo nixos-rebuild build  --flake .#nixos
-  #   nix flake update            # update the pinned nixpkgs revision
+  #   nh os switch . --update     # update inputs and activate
+  #   nh os switch .
+  #   nh os build .
+  #   nix flake update            # update flake.lock without rebuilding
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs =

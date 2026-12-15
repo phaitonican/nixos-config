@@ -1,7 +1,8 @@
 # nixos-config
 
-Personal NixOS desktop configuration, managed as a single flake, preferring
-mature, memory-safe Rust tools and services where daily-driver ready.
+Personal NixOS desktop configuration, managed as a single flake and rebuilt
+with `nh`. Mature, memory-safe Rust tools and services are preferred where they
+are daily-driver ready.
 
 | Component | Value |
 |---|---|
@@ -50,25 +51,45 @@ Run all commands from the repository root (flake attribute `.#nixos`).
 | Task | `nh` | Fallback |
 |---|---|---|
 | Rebuild and activate | `nh os switch .` | `sudo nixos-rebuild switch --flake .#nixos` |
+| Update inputs and rebuild | `nh os switch . --update` | `nix flake update && sudo nixos-rebuild switch --flake .#nixos` |
+| Update only nixpkgs and rebuild | `nh os switch . -U nixpkgs` | `nix flake update nixpkgs && sudo nixos-rebuild switch --flake .#nixos` |
 | Build without activating | `nh os build .` | `sudo nixos-rebuild build --flake .#nixos` |
+| Preview activation | `nh os dry-activate .` | `sudo nixos-rebuild dry-activate --flake .#nixos` |
 | Activate until next reboot | `nh os test .` | `sudo nixos-rebuild test --flake .#nixos` |
 | Build for next boot only | `nh os boot .` | `sudo nixos-rebuild boot --flake .#nixos` |
+| List generations | `nh os info` | `sudo nixos-rebuild list-generations` |
 | Roll back one generation | `nh os rollback` | `sudo nixos-rebuild switch --rollback` |
-| Delete old generations | `nh clean all --keep-since 14d` | `sudo nix-collect-garbage -d` |
+| Delete old generations | `nh clean all --keep-since 14d --optimise` | `sudo nix-collect-garbage -d` |
 
-You can also list generations with `sudo nixos-rebuild list-generations`, pick
-an older generation in the `systemd-boot` menu at startup, or build the full
-system closure directly via the default package (`nix build .#`).
+`nh` prompts for your password only when elevation is needed and shows a
+package diff before switching. You can also pick an older generation in the
+`systemd-boot` menu at startup, or build the full system closure directly via
+the default package (`nix build .#`).
 
 ### Updating
 
-Update inputs and rebuild in one step:
+The shortest way to update is to let `nh` update all flake inputs and switch
+in one step:
 
 ```bash
 nh os switch . --update
 ```
 
-Or update `flake.lock` separately before rebuilding:
+To update a single input, use `-U`/`--update-input` (repeat it for multiple
+inputs):
+
+```bash
+nh os switch . --update-input nixpkgs
+```
+
+Every `nh os` command accepts the same update flags, so you can update and
+verify without activating first:
+
+```bash
+nh os build . --update
+```
+
+Alternatively, update `flake.lock` with Nix and rebuild afterwards:
 
 ```bash
 nix flake update          # update all inputs
@@ -76,7 +97,10 @@ nix flake update nixpkgs  # update only nixpkgs
 nix flake metadata        # inspect pinned revisions
 ```
 
-Commit `flake.lock` with the change that requires it.
+Review the generated `flake.lock` changes and commit the lock file with the
+change that requires it. If a new generation misbehaves, `nh os rollback`
+switches back immediately; `systemd-boot` also keeps the last three
+generations.
 
 ### Making changes
 
