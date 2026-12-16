@@ -1,30 +1,34 @@
 # AGENTS.md
 
-Guidance for automated agents and humans working on this repository.
+Guidance for automated agents and humans working on this repository. See
+`README.md` for the layout, install steps and the full command reference.
 
 ## What this repository is
 
-A personal NixOS desktop configuration, managed as a single flake. One host,
+A personal NixOS desktop configuration managed as a single flake. One host,
 `nixos`, running COSMIC (Wayland) on Intel Arc graphics with `llama.cpp`.
 
-## Primary goal
+## Conventions
 
 Keep the configuration small, declarative, reproducible and easy to review.
 Correctness is demonstrated by formatting, evaluation and builds — not asserted.
 
 - Prefer stock nixpkgs options and packages over custom derivations, overlays
-  or shell scripts. Add a custom piece only when stock cannot do the job, and
-  explain *why* next to it.
+  or shell scripts. Add a custom piece or build-system change only when stock
+  cannot do the job, with a comment explaining why.
 - Prefer mature, memory-safe Rust alternatives from nixpkgs when adding or
   replacing tools and services (for example `sudo-rs`, `ntpd-rs`, `nh`,
   `ripgrep`, `fd`, `bat`, `lsd`), provided they are daily-driver ready and do
   not sacrifice stability or compatibility.
-- Keep each module focused on one concern. NixOS merges modules automatically,
-  so do not duplicate an option across files.
+- Keep modules small and semantic — one file per concern beats one file per
+  service. NixOS merges modules automatically, so do not duplicate an option
+  across files.
 - Keep existing functionality. Do not silently drop a feature or package to
   make the configuration or the build smaller.
-- Do not introduce a second source of truth. If a value can be derived from an
-  option, derive it instead of copying it.
+- Do not introduce a second source of truth. Factor shared values into a
+  `let` binding or an option and derive them instead of copying them.
+- Match the existing formatting (`nixfmt`), naming and file structure. Prefer
+  clear, complete sentences in comments; explain *why*, not just *what*.
 
 ## Architecture invariants
 
@@ -48,77 +52,32 @@ Correctness is demonstrated by formatting, evaluation and builds — not asserte
   `nixos-rebuild`/`nix eval` will see them. To build with untracked files, use
   `--flake path:.#nixos`.
 
-## Repository layout
-
-- `flake.nix`: inputs, `nixosConfigurations.nixos`, default package, formatter.
-- `hosts/nixos/default.nix`: host entry point — imports, hostname, user,
-  `system.stateVersion`.
-- `hosts/nixos/hardware-configuration.nix`: generated disks/filesystems/kernel
-  modules. Machine-specific; do not reuse across machines.
-- `modules/core.nix`: Nix, boot, swap, networking, time/locale, printing.
-- `modules/desktop.nix`: COSMIC, session environment, fonts, PipeWire.
-- `modules/hardware.nix`: power management, firmware, Intel graphics, `llama.cpp`.
-- `modules/programs.nix`: shell, browser, gaming, virtualisation.
-- `modules/packages.nix`: `environment.systemPackages` and the 7-Zip wrapper.
-- `docs/alternatives.md`: disabled/reference options, intentionally not
-  imported.
-- `README.md`: user-facing behavior and workflows. Keep it in sync with code.
-
 ## Working on changes
 
 1. Read the relevant module and its comments before editing. Comments often
    explain a deliberate workaround (i915 vs. xe, the 200 MiB ESP, dual boot).
-2. Put the change in the matching module. If it does not fit an existing
-   concern, add a focused module and import it from `hosts/nixos/default.nix`.
-3. Preserve comment quality. When changing a workaround, update or remove its
-   comment instead of leaving stale history.
-4. Format:
+   When changing a workaround, update or remove its comment instead of leaving
+   stale history.
+2. Put the change in the matching module, or add and import a focused module.
+3. Verify:
 
    ```shell
    nix fmt
-   ```
-
-5. Evaluate without building:
-
-   ```shell
    nix eval --raw .#nixosConfigurations.nixos.config.system.build.toplevel.drvPath
-   ```
-
-   Optionally check all outputs:
-
-   ```shell
-   nix flake check --no-build
-   ```
-
-6. For a real build before switching:
-
-   ```shell
+   nix flake check --no-build   # optional: check all outputs
    sudo nixos-rebuild build --flake .#nixos
    ```
 
-7. Update `README.md` when paths, commands, defaults or behavior change.
-8. Commit, including `flake.lock` if it changed. Do not commit `result*`.
+4. Update `README.md` when paths, commands, defaults or behavior change.
+5. Commit, including `flake.lock` if it changed. Do not commit `result*`.
 
 ## Secrets
 
-This repository is public. Never commit:
-
-- passwords or password hashes (`initialPassword`, `hashedPassword`, ...)
-- private keys, tokens or API keys
-- secrets in comments, docs, examples or commit messages
+This repository is public. Never commit passwords or password hashes
+(`initialPassword`, `hashedPassword`, ...), private keys, tokens, API keys, or
+secrets in comments, docs, examples or commit messages.
 
 Use `sops-nix` or `agenix` for secrets that must live in the Nix store; prefer
 a runtime file outside the repository otherwise. `hardware-configuration.nix`
 contains disk UUIDs — harmless, but keep it in mind if the repository is
 mirrored or shared.
-
-## Style and review expectations
-
-- Match the existing formatting (`nixfmt`), naming and file structure.
-- Prefer clear, complete sentences in comments; explain *why*, not just *what*.
-- Avoid unnecessary duplication. Factor shared values into a `let` binding or
-  an option rather than copying them across modules.
-- Keep modules small and semantic. One file per concern beats one file per
-  service.
-- Do not add an overlay, a package override or a build-system change without a
-  concrete reason and a comment explaining it.
