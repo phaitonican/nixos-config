@@ -6,13 +6,6 @@
 # package.
 { pkgs, ... }:
 
-let
-  # Keep the familiar `7z` command while using maintained 7-Zip 26.
-  sevenZipCompat = pkgs.runCommand "7z-compat" { } ''
-    mkdir -p $out/bin
-    ln -s ${pkgs._7zz}/bin/7zz $out/bin/7z
-  '';
-in
 {
   environment.systemPackages = with pkgs; [
     # CLI and system utilities
@@ -31,7 +24,7 @@ in
     gparted
     wget
     unzip
-    sevenZipCompat
+    _7zz
     xarchiver
     wl-clipboard
     brightnessctl

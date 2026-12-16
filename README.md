@@ -29,7 +29,7 @@ memory-safe Rust tools and services where they are daily-driver ready.
 │   ├── desktop.nix                    # COSMIC, Wayland env, fonts, PipeWire
 │   ├── hardware.nix                   # Power, firmware, Intel graphics, llama.cpp
 │   ├── programs.nix                   # Shell, git, browser, gaming, virtualisation
-│   └── packages.nix                   # environment.systemPackages and 7-Zip wrapper
+│   └── packages.nix                   # environment.systemPackages
 ├── docs/
 │   └── alternatives.md                # Disabled/reference options (not imported)
 ├── AGENTS.md                          # Repo conventions and invariants
